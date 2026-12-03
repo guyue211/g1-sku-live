@@ -100,9 +100,23 @@ iOS 内购 SKU 的实测清单、以及 5x/20x 为什么没有试用编号：[do
 
 `$persistentStore` 在两边都是 `read(key)` / `write(value, key)`，脚本可以直接复用。
 
-## G1 ACQ 五套预制 Loon 插件（改编自 crhywun/g1-acq v7.12.0）
+## G1 ACQ v7.15.0 完整移植（推荐，含本机管理页）
 
-对应上游 [crhywun/g1-acq](https://github.com/crhywun/g1-acq) `v7.12.0` 的五套预制映射模板，已拆分为五个独立 Loon 插件（开箱即用，无需进网页手动应用模板）：
+上游 [crhywun/g1-acq](https://gitlab.com/crhywun/g1-acq) `v7.15.0` 的整套 Loon 移植：响应改写 + 原始 SKU 采集 + 本机管理页 + 五套模板 + JSON 导出，脚本正文与上游逐字节一致。
+
+```text
+https://gh-proxy.com/https://raw.githubusercontent.com/guyue211/g1-sku-live/main/g1-acq-v715/g1-acq.plugin
+```
+
+装完在 Safari 打开 <https://one.google.com/g1-sku-report>，页面顶部显示 **本机脚本已接管 · v7.15.0**，在模板卡片上点 **应用模板** 即可。
+
+**和下面五个单模板插件的区别**：这一版跟着上游走，模板在管理页切换，不占多个插件位；下面那五个是把映射写死在脚本里的 v7.12.0 快照，1 元 Pro 用的是前缀匹配、土区 30TB 指向旧 `g1.ios.30tb.m`，与 v7.15.0 的语义已经不同。**两套只能开一套。**
+
+细节、排错与测试见 [g1-acq-v715/README.md](g1-acq-v715/README.md)。
+
+## G1 ACQ 五套预制 Loon 插件（v7.12.0 快照 · 旧版）
+
+对应上游 `v7.12.0` 的五套预制映射模板，拆分为五个独立 Loon 插件（开箱即用，无需进网页手动应用模板）。**上游已到 v7.15.0，优先用上一节。**
 
 | 插件 | 匹配方式 | 映射规则 | 互斥/共存说明 |
 |---|---|---|---|
