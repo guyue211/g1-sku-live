@@ -159,6 +159,15 @@ check("非 one.google.com 域名直接放行", () => {
   assertEqual(Object.keys(out).length, 0);
 });
 
+check("改写脚本碰到管理页路径直接放行，不与报告脚本抢", () => {
+  // 一个插件里挂两条脚本，唯一可能重叠的就是管理页 URL。
+  // g1-acq.js 第一段就排除该路径，$done({}) 不带 body，等于不碰响应。
+  const store = makeStore();
+  const out = rewrite(store, "https://one.google.com/g1-sku-report", "<html>g1.ios.20tb.m.v2</html>");
+  assertEqual(Object.keys(out).length, 0, "管理页路径不应被改写");
+  assertEqual(store.map.size, 0, "管理页路径不应写入采集记录");
+});
+
 check("非文本响应不改写、不崩", () => {
   const store = makeStore();
   const out = runScript(REWRITER, store,
