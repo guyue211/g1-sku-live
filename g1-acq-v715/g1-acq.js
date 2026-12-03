@@ -69,46 +69,6 @@ function createG1MappingConfig(store) {
         rules: [
           { match: "prefix", from: SOURCE_PREFIX, to: "g1.2tb.ai.12months_ip_90p", enabled: true }
         ]
-      },
-      {
-        id: "app-30tb-chrome",
-        title: "30TB · Chrome 商品",
-        description: "把 20TB 入口编号换到 Chrome 的 30TB 商品；同一源只能指向一个目标，与其他 30TB 分应用模板、土区 20TB、Ultra 75p 共用该源，以最后应用的为准。",
-        rules: [
-          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.chrome.ios.30tb.m", enabled: true }
-        ]
-      },
-      {
-        id: "app-30tb-google",
-        title: "30TB · Google App 商品",
-        description: "把 20TB 入口编号换到 Google App 的 30TB 商品；同一源只能指向一个目标，与其他 30TB 分应用模板、土区 20TB、Ultra 75p 共用该源，以最后应用的为准。",
-        rules: [
-          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.GoogleMobile.30tb.m", enabled: true }
-        ]
-      },
-      {
-        id: "app-30tb-gmail",
-        title: "30TB · Gmail 商品",
-        description: "把 20TB 入口编号换到 Gmail 的 30TB 商品；同一源只能指向一个目标，与其他 30TB 分应用模板、土区 20TB、Ultra 75p 共用该源，以最后应用的为准。",
-        rules: [
-          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.Gmail.30tb.m", enabled: true }
-        ]
-      },
-      {
-        id: "app-30tb-maps",
-        title: "30TB · Maps 商品",
-        description: "把 20TB 入口编号换到 Maps 的 30TB 商品；同一源只能指向一个目标，与其他 30TB 分应用模板、土区 20TB、Ultra 75p 共用该源，以最后应用的为准。",
-        rules: [
-          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.Maps.30tb.m", enabled: true }
-        ]
-      },
-      {
-        id: "app-30tb-calendar",
-        title: "30TB · Calendar 商品",
-        description: "把 20TB 入口编号换到 Calendar 的 30TB 商品；同一源只能指向一个目标，与其他 30TB 分应用模板、土区 20TB、Ultra 75p 共用该源，以最后应用的为准。",
-        rules: [
-          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.calendar.30tb.m", enabled: true }
-        ]
       }
     ];
   }
@@ -121,12 +81,12 @@ function createG1MappingConfig(store) {
 
   function validSku(value) {
     return typeof value === "string" &&
-      /^(?:g1\.|com\.google\.(?:one|gemini|chrome|GoogleMobile|Gmail|Maps|calendar)\.)[A-Za-z0-9._-]{0,159}[A-Za-z0-9_-]$(?![\s\S])/.test(value);
+      /^(?:g1\.|com\.google\.(?:one|gemini)\.)[A-Za-z0-9._-]{0,159}[A-Za-z0-9_-]$(?![\s\S])/.test(value);
   }
 
   function validPrefix(value) {
     return typeof value === "string" &&
-      /^(?:g1\.|com\.google\.(?:one|gemini|chrome|GoogleMobile|Gmail|Maps|calendar)\.)[A-Za-z0-9._-]{1,159}\.$(?![\s\S])/.test(value);
+      /^(?:g1\.|com\.google\.(?:one|gemini)\.)[A-Za-z0-9._-]{1,159}\.$(?![\s\S])/.test(value);
   }
 
   function hasFields(value, fields, allowExtra) {
@@ -154,7 +114,7 @@ function createG1MappingConfig(store) {
           (rule.match !== "exact" && rule.match !== "prefix") ||
           !(rule.match === "exact" ? validSku(rule.from) : validPrefix(rule.from)) ||
           !validSku(rule.to) || typeof rule.enabled !== "boolean") {
-        return invalidRules("请填写完整 SKU；前缀需以点结尾，目标需为 g1. 或 com.google.* 编号。");
+        return invalidRules("请填写完整 SKU；前缀需以点结尾，目标需为 g1.、com.google.one. 或 com.google.gemini. 编号。");
       }
       if (rule.from === rule.to) return invalidRules("原始 SKU 与目标 SKU 相同，请填写不同的目标。");
       if (ids[rule.id]) return invalidRules("规则标识重复，请刷新管理页后重试。");

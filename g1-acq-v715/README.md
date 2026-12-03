@@ -4,8 +4,8 @@
 上游是「替换商品编号」的工具：手机收到 Google One 方案页响应后，脚本按你保存的规则把原始
 SKU 换成目标 SKU 再交给 App 加载。价格、周期、权益仍由 App Store 与 Google One 返回。
 
-这一版不是简化版——响应改写、原始 SKU 采集、本机管理页、五套模板、JSON 导出全部保留，
-脚本正文与上游 `v7.15.0` 逐字节一致（SHA-256 见文末）。
+响应改写、原始 SKU 采集、本机管理页、五套模板、JSON 导出全部保留，**脚本正文与上游
+`v7.15.0` 逐字节一致**，一个字符没改。
 
 ## 安装
 
@@ -38,7 +38,7 @@ https://raw.githubusercontent.com/guyue211/g1-sku-live/main/g1-acq-v715/g1-acq.p
 首次安装、没有自定义配置时，跑的是内置三条：2TB 前缀 → `g1.2tb.ai.12months_ip_90p`、
 20TB → `g1.20tb.3months_ip_75p.acq`、30TB → `g1.ai.ultra.3months_ip_75p.acq`。
 
-## 模板
+## 五套模板
 
 | 模板 | 匹配 | 原始 → 目标 |
 |---|---|---|
@@ -47,22 +47,11 @@ https://raw.githubusercontent.com/guyue211/g1-sku-live/main/g1-acq-v715/g1-acq.p
 | 土区 30TB | 精确 | `g1.ios.30tb.ai.pro.m` → `com.google.one.30tb.m` |
 | Ultra 20TB/30TB 三个月 75p | 两条精确 | `g1.ios.20tb.m.v2` → `g1.20tb.3months_ip_75p.acq`<br>`g1.ios.30tb.ai.pro.m` → `g1.ai.ultra.3months_ip_75p.acq` |
 | Pro 12 个月 90p | 前缀 | `g1.ios.2tb.` → `g1.2tb.ai.12months_ip_90p` |
-| **30TB · Chrome 商品** | 精确 | `g1.ios.20tb.m.v2` → `com.google.chrome.ios.30tb.m` |
-| **30TB · Google App 商品** | 精确 | `g1.ios.20tb.m.v2` → `com.google.GoogleMobile.30tb.m` |
-| **30TB · Gmail 商品** | 精确 | `g1.ios.20tb.m.v2` → `com.google.Gmail.30tb.m` |
-| **30TB · Maps 商品** | 精确 | `g1.ios.20tb.m.v2` → `com.google.Maps.30tb.m` |
-| **30TB · Calendar 商品** | 精确 | `g1.ios.20tb.m.v2` → `com.google.calendar.30tb.m` |
-
-最后五条是本地新增（上游没有）。五条共用同一个源 `g1.ios.20tb.m.v2`，所以**互斥**：
-在管理页点哪一张，这个源就指向哪一张的目标，后点的覆盖先点的；它们与土区 20TB、Ultra 75p
-也共用该源，同样以最后应用的为准。目标编号是各 App 自己的 30TB 商品，买的时候从哪个 App
-进方案页就用哪个——Chrome 的商品编号带 `.ios.` 中缀，其余四个不带，照抄即可，别手改。
 
 - 精确匹配优先于前缀匹配。应用「1 元 Pro」不会覆盖 2TB 前缀 90p 规则，两条可以同时用。
+- 土区模板与 Ultra 75p 共用同一个 20TB / 30TB 源，同一源以最后应用的目标为准。
 - 1 元 Pro 的源是旧 Pro 月付编号与一条已采集的 AI 月付候选；候选的套餐归属仍待实机核对。
 - 土区金额（1989.99 / 2949.99 里拉）是公开报价记录，不是本次购买价格。
-- 分应用五条里只有 Chrome 的编号形态经过上游 `loon-tr-30tb-mock` 那套本地映射验证过；
-  其余四个按 `com.google.<App>.30tb.m` 的命名推的，收银台认不认要实机点一次才知道。
 
 ## 与小火箭模块的差异
 
@@ -94,39 +83,45 @@ cd g1-acq-v715 && node test/loon-sim.cjs
 ```
 
 `test/loon-sim.cjs` 用 `vm` 起一个 Loon 形状的运行时（`$request`/`$response`/`$persistentStore`/`$done`），
-跑 30 项断言：默认三条映射、精确优先于前缀、非 `/ai?` 与非文本放行、采集落库、管理页 HTML 与
-JSON 导出、十套模板应用后的实际改写结果、同源覆盖行为、过期 revision 409、缺 Origin 403、
-插件与脚本一致性、两个脚本生成块逐字节相同。
+跑 22 项断言：默认三条映射、精确优先于前缀、非 `/ai?` 与非文本放行、采集落库、管理页 HTML 与
+JSON 导出、五套模板应用后的实际改写结果、过期 revision 409、缺 Origin 403、插件与脚本一致性、
+两个脚本生成块逐字节相同。
 
 ```
-30 passed, 0 failed
+22 passed, 0 failed
 ```
+
+**这只证明脚本逻辑在 Loon 的 API 形状下正确，不证明真机上一定能跑。** 见下一节。
+
+## 没验到的部分
+
+我在本机没有 Loon 运行环境，以下环节没有实机验证过，按顺序排查：
+
+1. **插件能否被 Loon 解析**——语法按官方文档写的（`http-response <re> script-path=..., requires-body=true`），但没在 Loon 里加载过；
+2. **管理页能否在 Safari 打开**——依赖 http-request 阶段用 `$done({response})` 本地应答，Loon 文档确认支持该形式；
+3. **Loon 是否给 http-request 脚本传 `$request.body` 与 `Origin` 头**——保存/应用模板要靠这两个，缺任一个会返回 400/403；
+4. **大响应会不会被截断**——`/ai?` 响应较大，Loon 对 `requires-body` 的正文大小上限没有公开数值；
+5. **目标编号收银台认不认**——脚本只换编号，能不能出单是 App Store 的事。
+
+第 1、2 条一装就知道：插件装上后 Safari 打开管理页，看到 **本机脚本已接管 · v7.15.0** 就说明前两条过了。
+第 3 条点一次「应用模板」，页面回「模板已保存到本机」就说明过了。
 
 ## 与上游的差异
 
-脚本正文是上游 `v7.15.0` 加一处本地补丁，补丁只落在两个脚本里逐字节相同的
-`mapping-config` 生成块内，三处：
+无。`g1-acq.js` 与 `g1-sku-report.js` 是上游 `v7.15.0` 的原件，逐字节相同：
 
-1. `validSku` / `validPrefix` 的命名空间白名单加 `chrome`、`GoogleMobile`、`Gmail`、`Maps`、`calendar`；
-2. `presets()` 末尾追加五条 30TB 分应用模板；
-3. 校验失败提示改成 `目标需为 g1. 或 com.google.* 编号。`。
+```
+40c544554a23450ffad863a3ae418f8edbffb9522cf52d25f5cf63e6e0e8157d  g1-acq.js
+fe4536e8e1fc5cc277bb11fccb0f6cec88c64bfe85bf048a2de13ca295cd7d82  g1-sku-report.js
+```
 
-生成块以外一行没动。重新拉取上游并打补丁：
+上游更新后重新同步、改插件里的 `?v=` 串：
 
 ```sh
-node tools/sync-upstream.cjs           # 拉 v7.15.0 + 打补丁 + 写回
-node tools/sync-upstream.cjs --check   # 校验当前文件是否等于「上游 + 补丁」
+node tools/sync-upstream.cjs           # 拉 v7.15.0 并写回
+node tools/sync-upstream.cjs --check   # 校验本地是否与上游一致
 ```
 
-换上游版本时改 `tools/sync-upstream.cjs` 顶部的 `UPSTREAM` 常量，重跑，再改插件里的 `?v=` 串。
+换版本改 `tools/sync-upstream.cjs` 顶部的 `UPSTREAM` 常量。
 
-## 上游指纹
-
-```
-40c544554a23450ffad863a3ae418f8edbffb9522cf52d25f5cf63e6e0e8157d  v7.15.0 原始 g1-acq.js
-fe4536e8e1fc5cc277bb11fccb0f6cec88c64bfe85bf048a2de13ca295cd7d82  v7.15.0 原始 g1-sku-report.js
-80237541612fa4483b1ae6934f525cfd2b341d808c582fbf87eb2d8998b11155  本地 g1-acq.js（打补丁后）
-e13560059876ef35072b68bc73010992b026ed58f47406b7cd2106488c1ceb54  本地 g1-sku-report.js（打补丁后）
-```
-
-上游 <https://gitlab.com/crhywun/g1-acq> 的 `v7.15.0` 与 `main` HEAD `3a5b3a0` 内容一致。
+上游 `v7.15.0` 与 `main` HEAD `3a5b3a0` 内容一致。

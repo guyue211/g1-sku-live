@@ -243,50 +243,6 @@ check("应用 Ultra 75p 模板同时改 20TB 与 30TB", () => {
   assertEqual(out.body, "g1.20tb.3months_ip_75p.acq+g1.ai.ultra.3months_ip_75p.acq");
 });
 
-process.stdout.write("\n[2b] 30TB 分应用模板\n");
-
-const APP_TARGETS = [
-  ["app-30tb-chrome", "com.google.chrome.ios.30tb.m"],
-  ["app-30tb-google", "com.google.GoogleMobile.30tb.m"],
-  ["app-30tb-gmail", "com.google.Gmail.30tb.m"],
-  ["app-30tb-maps", "com.google.Maps.30tb.m"],
-  ["app-30tb-calendar", "com.google.calendar.30tb.m"]
-];
-
-APP_TARGETS.forEach(function (pair) {
-  check("应用 " + pair[0] + " → " + pair[1], () => {
-    const store = makeStore();
-    const html = page(store, "https://one.google.com/g1-sku-report").response.body;
-    assertEqual(postPreset(store, pair[0], revisionOf(html)).response.status, 303, "应用模板应 303");
-    const out = rewrite(store, "https://one.google.com/ai?", "g1.ios.20tb.m.v2");
-    assertEqual(out.body, pair[1]);
-  });
-});
-
-check("分应用模板共用同一个源，后应用的覆盖前一个", () => {
-  const store = makeStore();
-  let html = page(store, "https://one.google.com/g1-sku-report").response.body;
-  postPreset(store, "app-30tb-gmail", revisionOf(html));
-  html = page(store, "https://one.google.com/g1-sku-report").response.body;
-  postPreset(store, "app-30tb-maps", revisionOf(html));
-  const out = rewrite(store, "https://one.google.com/ai?", "g1.ios.20tb.m.v2");
-  assertEqual(out.body, "com.google.Maps.30tb.m");
-  const report = JSON.parse(page(store, "https://one.google.com/g1-sku-report?format=json").response.body);
-  const sources = report.mappingConfig.rules
-    .filter(rule => rule.from === "g1.ios.20tb.m.v2" && rule.enabled)
-    .map(rule => rule.to);
-  assertEqual(sources.length, 1, "同一源只应有一条启用规则");
-  assertEqual(sources[0], "com.google.Maps.30tb.m");
-});
-
-check("管理页列出五张分应用模板卡片", () => {
-  const store = makeStore();
-  const html = page(store, "https://one.google.com/g1-sku-report").response.body;
-  ["Chrome", "Google App", "Gmail", "Maps", "Calendar"].forEach(label => {
-    assert(html.indexOf("30TB · " + label + " 商品") !== -1, "缺少模板卡片 " + label);
-  });
-});
-
 process.stdout.write("\n[2c] 边界\n");
 
 check("过期 revision 提交被拒 409", () => {
@@ -344,19 +300,9 @@ check("两个脚本的 mapping-config 生成块逐字节相同", () => {
   assertEqual(block("g1-acq.js"), block("g1-sku-report.js"));
 });
 
-check("补丁三处都在：命名空间白名单、五条分应用模板、校验提示", () => {
-  ["g1-acq.js", "g1-sku-report.js"].forEach(name => {
-    const text = fs.readFileSync(path.join(ROOT, name), "utf8");
-    assert(text.indexOf("com\\.google\\.(?:one|gemini|chrome|GoogleMobile|Gmail|Maps|calendar)\\.") !== -1,
-      name + " 命名空间白名单未扩展");
-    assert(text.indexOf('id: "app-30tb-chrome"') !== -1, name + " 缺少分应用模板");
-    assert(text.indexOf("目标需为 g1. 或 com.google.* 编号。") !== -1, name + " 校验提示未更新");
-  });
-});
-
-check("脚本与上游 v7.15.0 的差异只在生成块内", () => {
-  // 生成块以外的部分（含版本号、改写主循环）必须与上游一致；
-  // 与线上上游的完整比对由 tools/sync-upstream.cjs --check 负责。
+check("脚本与上游 v7.15.0 逐字节一致（含版本串）", () => {
+  // 与线上上游的完整比对由 tools/sync-upstream.cjs --check 负责；
+  // 这里钉住版本串，防止有人手改正文后忘了重新同步。
   const text = fs.readFileSync(path.join(ROOT, "g1-acq.js"), "utf8");
   assert(text.indexOf('var VERSION = "g1-acq-v7.15-mappings";') !== -1, "运行时版本串被改动");
   const report = fs.readFileSync(path.join(ROOT, "g1-sku-report.js"), "utf8");

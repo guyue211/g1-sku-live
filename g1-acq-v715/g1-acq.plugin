@@ -1,5 +1,5 @@
 #!name=G1 ACQ SKU 管理（Loon）
-#!desc=crhywun/g1-acq v7.15.0 的 Loon 移植（含 30TB 分应用五条）。改写 one.google.com/ai? 响应中的 Google One / Gemini 商品编号（SKU），本机管理页内置十套模板：1 元 Pro·月付源核对、土区 20TB、土区 30TB、Ultra 20TB/30TB 三个月 75p、Pro 12 个月 90p，以及 30TB 分应用五套（Chrome / Google App / Gmail / Maps / Calendar，源均为 20TB 入口 g1.ios.20tb.m.v2）。Safari 打开 https://one.google.com/g1-sku-report 点「应用模板」。只改商品编号，价格、周期与权益由 App Store 与 Google One 实际返回。数据仅存本机。
+#!desc=crhywun/g1-acq v7.15.0 的 Loon 移植。改写 one.google.com/ai? 响应中的 Google One / Gemini 商品编号（SKU），内置五套模板：1 元 Pro·月付源核对、土区 20TB、土区 30TB、Ultra 20TB/30TB 三个月 75p、Pro 12 个月 90p。Safari 打开 https://one.google.com/g1-sku-report 进本机管理页点「应用模板」。只改商品编号，价格、周期与权益由 App Store 与 Google One 实际返回。数据仅存本机。
 #!system=ios
 #!author=crhywun / guyue211
 #!homepage=https://github.com/guyue211/g1-sku-live
@@ -12,9 +12,9 @@ AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 
 [Script]
 # 响应改写 + 原始 SKU 采集：匹配 one.google.com 全部响应，只有 /ai? 会真正改写。
-http-response ^https:\/\/one\.google\.com\/ script-path=https://gh-proxy.com/https://raw.githubusercontent.com/guyue211/g1-sku-live/main/g1-acq-v715/g1-acq.js?v=715-2, requires-body=true, timeout=60, tag=G1ACQ
+http-response ^https:\/\/one\.google\.com\/ script-path=https://gh-proxy.com/https://raw.githubusercontent.com/guyue211/g1-sku-live/main/g1-acq-v715/g1-acq.js?v=715-3, requires-body=true, timeout=60, tag=G1ACQ
 # 本机管理页：请求阶段直接由脚本应答，请求不出设备。
-http-request ^https:\/\/one\.google\.com\/g1-sku-report\/?(?:\?|$) script-path=https://gh-proxy.com/https://raw.githubusercontent.com/guyue211/g1-sku-live/main/g1-acq-v715/g1-sku-report.js?v=715-2, requires-body=true, timeout=60, tag=G1ACQReport
+http-request ^https:\/\/one\.google\.com\/g1-sku-report\/?(?:\?|$) script-path=https://gh-proxy.com/https://raw.githubusercontent.com/guyue211/g1-sku-live/main/g1-acq-v715/g1-sku-report.js?v=715-3, requires-body=true, timeout=60, tag=G1ACQReport
 
 [MITM]
 # 只解密 one.google.com。不要加入 apple.com / icloud.com 等支付域名，那些有证书 Pinning，被解密后购买必然失败。
